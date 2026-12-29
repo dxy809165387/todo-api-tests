@@ -1,4 +1,5 @@
 # Todo API 接口自动化测试
+![API Tests](https://github.com/dxy809165387/todo-api-tests/actions/workflows/api-tests.yml/badge.svg)
 
 ## 1. 项目简介
 
@@ -61,14 +62,14 @@ python -m pytest -q
 | D5 | `limit=0` 被接受 | 400 | 200 | 低 |
 | D6 | bob 可读取 alice 的待办 | 404 | 200 | 高 |
 
-完整报告见 [完整报告](docs/bug-reports.md)。
+详情见 [完整报告](docs/bug-reports.md)。
 
 ## 7. 局限与下一步
 
 - 本项目的被测对象是练习用 Todo API，数据结构简单；不代表商用系统复杂度。
 - 已做：yield 清理、登录 fixture。
 - 待补：数据库断言、扩充规格用例、参数化。
-- 下一步：接入 GitHub Actions，每次 push 自动运行；增加数据库断言与数据清理 fixture。
+- 下一步：接入 GitHub Actions，每次 push 自动运行；增加数据库断言。
 
 ## 8. 作者
 

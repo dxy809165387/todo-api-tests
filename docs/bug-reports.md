@@ -103,7 +103,7 @@ requests.post(
 ## 实际结果
 
 - 状态码：**201**
-- 响应体：返回了 alice 创建的 Todo，title的值为空。
+- 响应体：返回了 alice 创建的 Todo，title 仍是三个空格。
 
 ## 证据
 
