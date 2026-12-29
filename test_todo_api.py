@@ -189,6 +189,7 @@ def test_delete_nonexistent_todo_returns_404(alice_headers):
         headers=alice_headers,
         timeout=5,
     )
+    assert r.status_code == 404
     assert r.json().get("error") == "todo_not_found"
 
     r = requests.delete(
@@ -213,4 +214,113 @@ def test_put_todo_illegal_priority_returns_400(alice_headers,create_todo):
         timeout=5,
     )
 
+    assert r.status_code == 400
+
+
+def test_creat_todo_200_description_success(alice_headers, create_todo):
+
+    r = create_todo(title="aaaa",description="a"*200)
+
+    assert r.get("title") == "aaaa"
+    assert r.get("description") == "a"*200
+
+
+def test_creat_todo_201_description_fail(alice_headers):
+
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        json={"title":"aaaa","description":"a"*201},
+        timeout=5,
+    )
+    assert r.status_code == 400
+
+def test_creat_todo_illegal_due_date_fail(alice_headers):
+
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        json={"title": "aaaa", "due_date": "2026-03-33"},
+        timeout=5,
+    )
+    assert r.status_code == 400
+
+@pytest.mark.xfail(
+    reason="BUG D9: 创建title时首尾添加空格 应返回去除空格后的title，实际返回还是带空格",
+    strict=True,
+)
+def test_creat_todo_remove_spaces_title(alice_headers, create_todo):
+    r = create_todo(title="  aaaa  ")
+    assert r.get("title") == "aaaa"
+
+def test_search_todo_true_completed(alice_headers, create_todo):
+
+    finished = create_todo(title="finished")
+    unfinished = create_todo(title="unfinished")
+
+    r = requests.put(
+        BASE_URL + "/api/todos/{}".format(finished.get("id")),
+        headers=alice_headers, timeout=5, json={"completed": True})
+    assert r.status_code == 200
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "completed": "true",
+        },
+        timeout=5,
+    )
+
+    assert r.status_code == 200
+    rsp_ids = []
+    for i in r.json().get("items"):
+        rsp_ids.append(i["id"])
+    assert finished.get("id") in rsp_ids
+    assert unfinished.get("id") not in rsp_ids
+
+def test_search_todo_1_limit(alice_headers, create_todo):
+    for i in range(2):
+        create_todo(title="todo_{}".format(i+1))
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "limit": 1,
+        },
+        timeout=5,
+    )
+    assert r.status_code == 200
+    assert len(r.json().get("items")) == 1
+
+
+def test_search_todo_100_limit(alice_headers, create_todo):
+    for i in range(101):
+        create_todo(title="todo_{}".format(i+1))
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "limit": 100,
+        },
+        timeout=5,
+    )
+    assert r.status_code == 200
+    assert len(r.json().get("items")) == 100
+
+
+def test_search_todo_101_limit(alice_headers, create_todo):
+    for i in range(102):
+        create_todo(title="todo_{}".format(i + 1))
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "limit": 101,
+        },
+        timeout=5,
+    )
     assert r.status_code == 400

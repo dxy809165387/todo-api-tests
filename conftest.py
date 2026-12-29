@@ -28,13 +28,11 @@ def bob_headers():
 def create_todo(alice_headers):
     ids=[]
 
-    def _create_todo(title):
+    def _create_todo(**kwargs):
         r = requests.post(
             BASE_URL + "/api/todos",
             headers=alice_headers,
-            json={
-                "title": title,
-            },
+            json=kwargs,
             timeout=5,
         )
         assert r.status_code == 201
