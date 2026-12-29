@@ -1,4 +1,4 @@
-# Bug 报告：D2 创建51长度的标题todo应该失败，但是成功了
+# Bug 报告：D1 创建51长度的标题todo应该失败，但是成功了
 
 ## 基本信息
 
@@ -20,10 +20,11 @@
 
 ## 复现步骤
 
-1. 用 alice 登录，拿到 token（登录接口见 `API_SPEC.md` 4.2）。
-2. 用 alice 的 token 请求 `GET /api/todos`，取返回 响应code。
+1. 用 alice 登录，拿到 token（登录接口见 `API_SPEC.md` 4.2）。 
+2. 用 alice 登录拿 token → POST /api/todos，带 Authorization: Bearer <alice token>，body 是 {"title": "a"*51}
 
-```requests.post(
+```python
+requests.post(
         BASE_URL + "/api/todos",
         headers=alice_headers,
         json={
@@ -59,7 +60,7 @@
 - 必现：按步骤执行即可复现。
 - 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 400。
 
-# Bug 报告：D2 创建空的标题todo应该失败，但是成功了
+# Bug 报告：D2 纯空白标题被接受（预期返回 400，实际 201）
 
 ## 基本信息
 
@@ -81,10 +82,11 @@
 
 ## 复现步骤
 
-1. 用 alice 登录，拿到 token（登录接口见 `API_SPEC.md` 4.2）。
-2. 用 alice 的 token 请求 `GET /api/todos`，取返回 响应code。
-
-```requests.post(
+1. 用 alice 登录，拿到 token（登录接口见 `API_SPEC.md` 4.2）。 
+2. 用 alice 登录拿 token → POST /api/todos，带 Authorization: Bearer <alice token>，body 是 {"title": " "}
+3. 
+```python
+requests.post(
         BASE_URL + "/api/todos",
         headers=alice_headers,
         json={"title": "   "},
@@ -117,7 +119,7 @@
 - 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 400。
 
 
-# Bug 报告示例：D6 bob 可以读取 alice 的待办
+# Bug 报告：D6 bob 可以读取 alice 的待办
 
 
 ## 基本信息
@@ -146,30 +148,15 @@
 3. 用 **bob** 登录，拿到 bob 的 token。
 4. 用 **bob 的 token** 请求：
 
-```
-finished = create_todo(title="finished")
-    unfinished = create_todo(title="unfinished")
+```python
+alice_todo = create_todo(title="alice_todo")
 
-    r = requests.put(
-        BASE_URL + "/api/todos/{}".format(finished.get("id")),
-        headers=alice_headers, timeout=5, json={"completed": True})
-    assert r.status_code == 200
-
-    r = requests.get(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        params={
-            "completed": "false",
-        },
-        timeout=5,
-    )
-
-    assert r.status_code == 200
-    rsp_ids = []
-    for i in r.json().get("items"):
-        rsp_ids.append(i["id"])
-    assert finished.get("id") not in rsp_ids
-    assert unfinished.get("id") in rsp_ids
+r_bob = requests.get(
+    BASE_URL + f"/api/todos/{alice_todo['id']}",
+    headers=bob_headers,
+    timeout=5,
+)
+assert r_bob.status_code == 404   # 实际 200，返回了 alice 的待办
 ```
 
 ## 预期结果
