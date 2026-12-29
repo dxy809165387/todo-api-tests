@@ -14,6 +14,7 @@ def alice_headers():
     assert r.status_code == 200
     return {"Authorization": "Bearer " + r.json()["token"]}
 
+
 @pytest.fixture
 def bob_headers():
     r = requests.post(
@@ -24,9 +25,10 @@ def bob_headers():
     assert r.status_code == 200
     return {"Authorization": "Bearer " + r.json()["token"]}
 
+
 @pytest.fixture
-def create_todo(alice_headers):
-    ids=[]
+def creat_todo(alice_headers):
+    ids = []
 
     def _create_todo(**kwargs):
         r = requests.post(
@@ -43,5 +45,32 @@ def create_todo(alice_headers):
 
     for todid in ids:
         requests.delete(
-            BASE_URL + "/api/todos/" + str(todid), headers=alice_headers,timeout=5
+            BASE_URL + "/api/todos/" + str(todid), headers=alice_headers, timeout=5,
+        )
+
+
+@pytest.fixture
+def delete_all_todo(alice_headers, bob_headers):
+
+    def _search_todo(login_headers):
+        ids = []
+        r = requests.get(
+            BASE_URL + "/api/todos",
+            headers=login_headers,
+            json={"limit": 100},
+            timeout=5,
+        )
+        assert r.status_code == 200
+        for i in r.json()["items"]:
+            ids.append(i["id"])
+        return ids
+
+    for todid in _search_todo(alice_headers):
+        requests.delete(
+            BASE_URL + "/api/todos/" + str(todid), headers=alice_headers, timeout=5,
+        )
+
+    for todid in _search_todo(bob_headers):
+        requests.delete(
+            BASE_URL + "/api/todos/" + str(todid), headers=bob_headers, timeout=5,
         )

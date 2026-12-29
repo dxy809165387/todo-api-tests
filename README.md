@@ -49,7 +49,7 @@ python -m pytest -q
   - 筛选：`completed=false`、非法 `completed` 值
   - 分页：`limit=0`
   - 权限：bob 读取 alice 的单条待办应 404
-- **未覆盖（下一步）**：描述长度 200/201、无效日期、PUT 非法 priority、删除不存在/他人的 id、offset、数据库断言、并发/性能（不在本阶段）。
+- **未覆盖（下一步）**：描述长度 200/201、无效日期、删除他人的 id、offset、数据库断言、并发/性能（不在本阶段）。
 
 ## 6. 发现的缺陷（摘要）
 
@@ -61,6 +61,9 @@ python -m pytest -q
 | D4 | `completed=maybe` 被接受 | 400 | 200 | 低 |
 | D5 | `limit=0` 被接受 | 400 | 200 | 低 |
 | D6 | bob 可读取 alice 的待办 | 404 | 200 | 高 |
+| D7 | 删除不存在的todo | 404 | 204 | 低 |
+| D8 | 修改todo的priority为非法值 | 400 | 200 | 中 |
+
 
 详情见 [完整报告](docs/bug-reports.md)。
 
@@ -69,7 +72,7 @@ python -m pytest -q
 - 本项目的被测对象是练习用 Todo API，数据结构简单；不代表商用系统复杂度。
 - 已做：yield 清理、登录 fixture。
 - 待补：数据库断言、扩充规格用例、参数化。
-- 下一步：接入 GitHub Actions，每次 push 自动运行；增加数据库断言。
+- 下一步：每次 push 自动运行；增加数据库断言。
 
 ## 8. 作者
 
