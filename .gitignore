@@ -1,2 +1,7 @@
 /.venv/
+/.idea/
+__pycache__/
+.pytest_cache/
 /todo.db
+/todo.db-*
+*.pyc
