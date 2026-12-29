@@ -235,17 +235,10 @@ def test_create_todo_201_description_fail(alice_headers):
     )
     assert r.status_code == 400
 
-def test_create_todo_due_date_success(alice_headers, create_todo):
-
-    r = requests.post(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        json={"title": "aaaa", "due_date": "2026-03-31"},
-        timeout=5,
-    )
-    assert r.status_code == 201
-    assert r.json().get("title") == "aaaa"
-    assert r.json().get("due_date") == "2026-03-31"
+def test_create_todo_due_date_success(create_todo):
+    todo = create_todo(title="aaaa", due_date="2026-03-31")
+    assert todo["title"] == "aaaa"
+    assert todo["due_date"] == "2026-03-31"
 
 
 def test_create_todo_illegal_due_date_fail(alice_headers):
@@ -373,26 +366,23 @@ def test_search_offset_overflow(alice_headers, create_todo, delete_all_todo):
     assert r.json().get("total") == 3
     assert r.json().get("items") == []
 
-
-@pytest.mark.xfail(
-    reason="BUG D3",
-    strict=True,
-)
 def test_search_combination(alice_headers, create_todo, delete_all_todo):
-    for i in range(5):
-        create_todo(title="todo_{}".format(i))
 
-    for i in range(4):
-        requests.put(
-        BASE_URL + "/api/todos/{}".format(i),
-        headers=alice_headers, timeout=5, json={"completed": True}
-    )
+    todos = [create_todo(title=f"todo_{i}") for i in range(5)]
+    for t in todos[:4]:
+        r = requests.put(
+            f"{BASE_URL}/api/todos/{t['id']}",
+            headers=alice_headers,
+            json={"completed": True},
+            timeout=5,
+        )
+        assert r.status_code == 200
 
     r = requests.get(
         BASE_URL + "/api/todos",
         headers=alice_headers,
         params={
-            "completed" : True,
+            "completed" : "true",
             "limit" : 3,
             "offset": 2,
         },
@@ -400,5 +390,5 @@ def test_search_combination(alice_headers, create_todo, delete_all_todo):
     )
 
     assert r.status_code == 200
-    assert r.json().get("total") == 4
-    assert r.json().get("items") == ["todo_{}".format(2)]
+    assert r.json()["total"] == 4
+    assert [it["title"] for it in r.json()["items"]] == ["todo_2", "todo_3"]

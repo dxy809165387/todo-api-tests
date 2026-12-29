@@ -5,13 +5,13 @@
 
 基于 Python + pytest + requests 的 Todo API 接口自动化测试项目。  
 被测对象为练习用的 Todo 待办 HTTP API([API 规格](API_SPEC.md))；覆盖健康检查、登录鉴权、Todo 新增/查询/筛选/权限隔离等场景。  
-共 13条自动化用例，发现 6个缺陷。
+共27条自动化用例，发现8个缺陷。
 
 ## 2. 技术栈
 
 - Python 3.12.10
 - pytest 9.2.0、requests 2.34.2
-- （后续加）Allure / pytest-html 报告、GitHub Actions、SQLite 断言
+- （后续加）Allure / pytest-html 报告、SQLite 断言
 
 ## 3. 目录结构
 
@@ -49,7 +49,7 @@ python -m pytest -q
   - 筛选：`completed=false`、非法 `completed` 值
   - 分页：`limit=0`
   - 权限：bob 读取 alice 的单条待办应 404
-- **未覆盖（下一步）**：描述长度 200/201、无效日期、删除他人的 id、offset、数据库断言、并发/性能（不在本阶段）。
+- **未覆盖（下一步）**：数据库断言、并发/性能（不在本阶段）。
 
 ## 6. 发现的缺陷（摘要）
 
@@ -57,7 +57,7 @@ python -m pytest -q
 |---|---|---|---|---|
 | D1 | 创建 51 字符标题被接受 | 400 | 201 | 中 |
 | D2 | 纯空白标题被接受 | 400 | 201 | 中 |
-| D3 | `completed=false` 筛选返回已完成项 | 只返回未完成 | 返回全部 | 中 |
+| D3 | `completed=false` 筛选返回未完成项 | 只返回未完成 | 返回全部 | 中 |
 | D4 | `completed=maybe` 被接受 | 400 | 200 | 低 |
 | D5 | `limit=0` 被接受 | 400 | 200 | 低 |
 | D6 | bob 可读取 alice 的待办 | 404 | 200 | 高 |
