@@ -175,3 +175,42 @@ def test_bob_read_alice_todo_returns_404(alice_headers, bob_headers, create_todo
 
     assert r_bob.status_code == 404
 
+
+@pytest.mark.xfail(
+    reason="BUG D7: alice删除不存在的todo 应返回404，实际返回204",
+    strict=True,
+)
+def test_delete_nonexistent_todo_returns_404(alice_headers):
+    nonexistent_todo = 999999
+
+    # 先验证alice下不存在该todo
+    r = requests.get(
+        BASE_URL + "/api/todos/{}".format(nonexistent_todo),
+        headers=alice_headers,
+        timeout=5,
+    )
+    assert r.json().get("error") == "todo_not_found"
+
+    r = requests.delete(
+        BASE_URL + "/api/todos/{}".format(nonexistent_todo),
+        headers=alice_headers,
+        timeout=5,
+    )
+    assert r.status_code == 404
+
+@pytest.mark.xfail(
+    reason="BUG D8: 修改todo的priority为非法值 应返回400，实际返回200",
+    strict=True,
+)
+def test_put_todo_illegal_priority_returns_400(alice_headers,create_todo):
+
+    alice_new_todo = create_todo(title="alice_new_todo")
+
+    r = requests.put(
+        BASE_URL + "/api/todos/{}".format(alice_new_todo.get("id")),
+        headers=alice_headers,
+        json={"priority": "urgent"},
+        timeout=5,
+    )
+
+    assert r.status_code == 400
