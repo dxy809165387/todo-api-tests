@@ -1,20 +1,15 @@
 # Todo API 接口自动化测试
 
-> 把 `[方括号]` 换成你的真实信息。写 README 的目的只有一个：**让不认识你的 HR/面试官 5 分钟内看懂、跑起来、问得出问题。**
-> 建议放在一个独立的 Git 仓库根目录（例如 `todo-api-tests`），并且**不要**把 `.venv/`、`.idea/`、`todo.db` 提交进去。
-
----
-
 ## 1. 项目简介
 
 基于 Python + pytest + requests 的 Todo API 接口自动化测试项目。  
-被测对象为自建的 Todo 待办 HTTP API（[API 规格](链接)）；覆盖健康检查、登录鉴权、Todo 新增/查询/筛选/权限隔离等场景。  
-共 [13] 条自动化用例，发现 [6] 个缺陷（[D1–D6]）。
+被测对象为练习用的 Todo 待办 HTTP API（[API 规格](API_SPEC.md)）；覆盖健康检查、登录鉴权、Todo 新增/查询/筛选/权限隔离等场景。  
+共 13条自动化用例，发现 6个缺陷（[D1–D6]）。
 
 ## 2. 技术栈
 
-- Python [3.12.10]
-- pytest [9.2.0]、requests [2.34.2]
+- Python 3.12.10
+- pytest 9.2.0、requests 2.34.2
 - （后续加）Allure / pytest-html 报告、GitHub Actions、SQLite 断言
 
 ## 3. 目录结构
@@ -33,7 +28,7 @@ todo-api-tests/
 
 ```powershell
 # 1) 启动被测系统（另一个终端，先重置数据）
-cd [被测系统目录，例如 D:\软件测试\练习项目\todo-api]
+进入本仓库
 python app.py --reset
 
 # 2) 安装依赖并执行测试
@@ -43,9 +38,7 @@ python -m pytest -q
 
 预期输出（当前被测系统有 6 个已知缺陷时）：
 
-```text
-[把最近一次真实 pytest 输出贴在这里，例如：7 passed, 6 failed in 0.xx s]
-```
+```7 passed, 6 xfailed in 0.53s```
 
 ## 5. 用例设计思路
 
@@ -70,14 +63,15 @@ python -m pytest -q
 | D5 | `limit=0` 被接受 | 400 | 200 | 低 |
 | D6 | bob 可读取 alice 的待办 | 404 | 200 | 高 |
 
-完整报告见 [docs/bug-reports.md]。
+完整报告见 docs/bug-reports.md。
 
 ## 7. 局限与下一步
 
 - 本项目的被测对象是自建练习系统，数据结构简单；不代表商用系统复杂度。
-- 测试数据清理、参数化、报告和 CI 在后续迭代中补齐（[已做/计划]）。
+- 已做：yield 清理、登录 fixture。
+- 待补：参数化、报告、CI。
 - 下一步：接入 GitHub Actions，每次 push 自动运行；增加数据库断言与数据清理 fixture。
 
 ## 8. 作者
 
-[杜向阳] · [https://github.com/dxy809165387/todo-api-tests] · [809165387@qq.com]
+杜向阳 · https://github.com/dxy809165387/todo-api-tests · 809165387@qq.com
