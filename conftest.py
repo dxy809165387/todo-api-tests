@@ -27,7 +27,7 @@ def bob_headers():
 
 
 @pytest.fixture
-def creat_todo(alice_headers):
+def create_todo(alice_headers):
     ids = []
 
     def _create_todo(**kwargs):
@@ -57,7 +57,7 @@ def delete_all_todo(alice_headers, bob_headers):
         r = requests.get(
             BASE_URL + "/api/todos",
             headers=login_headers,
-            json={"limit": 100},
+            params={"limit": 100},
             timeout=5,
         )
         assert r.status_code == 200
