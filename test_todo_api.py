@@ -1,0 +1,177 @@
+import requests
+import pytest
+
+BASE_URL = "http://127.0.0.1:8000"
+
+
+def test_health():
+    r = requests.get(BASE_URL + "/api/health", timeout=5)
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
+def test_login():
+    r = requests.post(
+        BASE_URL + "/api/auth/login",
+        json={"username": "alice", "password": "password123"},
+        timeout=5,
+    )
+    assert r.status_code == 200
+    assert isinstance(r.json().get("token"), str) and r.json()["token"]
+    assert r.json().get("user") == {"id": 1, "username": "alice"}
+
+
+def test_login_wrong_password_returns_401():
+    r = requests.post(
+        BASE_URL + "/api/auth/login",
+        json={"username": "alice", "password": "password"},
+        timeout=5,
+    )
+    assert r.status_code == 401
+
+
+def test_login_missing_password_returns_400():
+    r = requests.post(
+        BASE_URL + "/api/auth/login",
+        json={"username": "alice"},
+        timeout=5,
+    )
+    assert r.status_code == 400
+
+
+def test_create_todo_no_token_returns_401():
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        json={
+            "title": "test1111",
+            "priority": "high",
+        },
+        timeout=5,
+    )
+    assert r.status_code == 401
+
+
+def test_create_todo_50_title_success(create_todo):
+    r = create_todo(title="a" * 50)
+    assert r.get("completed") is False
+    assert r.get("priority") == 'medium'
+
+@pytest.mark.xfail(
+    reason="BUG D1: 51 字符标题应返回 400，实际返回 201",
+    strict=True,
+)
+def test_create_todo_51_title_returns_400(alice_headers):
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        json={
+            "title": "a" * 51,
+        },
+        timeout=5,
+    )
+    assert r.status_code == 400
+
+@pytest.mark.xfail(
+    reason="BUG D2: 空白标题应返回 400，实际返回 201",
+    strict=True,
+)
+def test_create_todo_whitespace_title_returns_400(alice_headers):
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        json={"title": "   "},
+        timeout=5,
+    )
+    assert r.status_code == 400
+
+def test_create_todo_0_title_returns_400(alice_headers):
+    r = requests.post(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        json={
+            "title": "",
+        },
+        timeout=5,
+
+    )
+    assert r.status_code == 400
+
+@pytest.mark.xfail(
+    reason="BUG D3: 查询未完成的todo应只返回未完成的todo，实际返回包含了已完成todo",
+    strict=True,
+)
+def test_search_todo_false_completed(alice_headers, create_todo):
+
+    finished = create_todo(title="finished")
+    unfinished = create_todo(title="unfinished")
+
+    r = requests.put(
+        BASE_URL + "/api/todos/{}".format(finished.get("id")),
+        headers=alice_headers, timeout=5, json={"completed": True})
+    assert r.status_code == 200
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "completed": "false",
+        },
+        timeout=5,
+    )
+
+    assert r.status_code == 200
+    rsp_ids = []
+    for i in r.json().get("items"):
+        rsp_ids.append(i["id"])
+    assert finished.get("id") not in rsp_ids
+    assert unfinished.get("id") in rsp_ids
+
+@pytest.mark.xfail(
+    reason="BUG D4: 查询todo 传入completed为maybe 应返回400，实际返回200",
+    strict=True,
+)
+def test_search_todo_maybe_completed_returns_400(alice_headers):
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "completed": "maybe",
+        },
+        timeout=5,
+
+    )
+
+    assert r.status_code == 400
+
+@pytest.mark.xfail(
+    reason="BUG D5: 查询todo 传入limit为0 应返回400，实际返回200",
+    strict=True,
+)
+def test_search_todo_0_limit_returns_400(alice_headers):
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "limit": "0",
+        },
+        timeout=5,
+
+    )
+
+    assert r.status_code == 400
+
+@pytest.mark.xfail(
+    reason="BUG D6: bob查询alice的todo 应返回404，实际返回200",
+    strict=True,
+)
+def test_bob_read_alice_todo_returns_404(alice_headers, bob_headers, create_todo):
+
+    alice_todo = create_todo(title="alice_todo")
+
+    r_bob = requests.get(
+        BASE_URL + "/api/todos/{}".format(alice_todo.get("id")),
+        headers=bob_headers,
+    )
+
+    assert r_bob.status_code == 404
+
