@@ -1,83 +1,83 @@
-# Todo API 练习项目
+# Todo API 接口自动化测试
 
-一个只依赖 Python 标准库的“待办事项”HTTP API，专门用来练**功能测试、接口测试、用例设计、缺陷报告，后续再练 pytest 自动化和 SQL**。
+> 把 `[方括号]` 换成你的真实信息。写 README 的目的只有一个：**让不认识你的 HR/面试官 5 分钟内看懂、跑起来、问得出问题。**
+> 建议放在一个独立的 Git 仓库根目录（例如 `todo-api-tests`），并且**不要**把 `.venv/`、`.idea/`、`todo.db` 提交进去。
 
-## 启动
+---
 
-在 PowerShell 中：
+## 1. 项目简介
+
+基于 Python + pytest + requests 的 Todo API 接口自动化测试项目。  
+被测对象为自建的 Todo 待办 HTTP API（[API 规格](链接)）；覆盖健康检查、登录鉴权、Todo 新增/查询/筛选/权限隔离等场景。  
+共 [13] 条自动化用例，发现 [6] 个缺陷（[D1–D6]）。
+
+## 2. 技术栈
+
+- Python [3.12.10]
+- pytest [9.2.0]、requests [2.34.2]
+- （后续加）Allure / pytest-html 报告、GitHub Actions、SQLite 断言
+
+## 3. 目录结构
+
+```text
+todo-api-tests/
+├── conftest.py          # alice_headers / bob_headers 等 fixture
+├── test_todo_api.py     # 接口测试用例
+├── requirements.txt     # pytest、requests
+├── README.md
+└── docs/
+    └── bug-reports.md   # 缺陷报告
+```
+
+## 4. 如何运行
 
 ```powershell
-cd D:\软件测试\练习项目\todo-api
+# 1) 启动被测系统（另一个终端，先重置数据）
+cd [被测系统目录，例如 D:\软件测试\练习项目\todo-api]
 python app.py --reset
+
+# 2) 安装依赖并执行测试
+pip install -r requirements.txt
+python -m pytest -q
 ```
 
-看到 `Todo API listening on http://127.0.0.1:8000` 后保持这个窗口运行。另一个窗口访问：
+预期输出（当前被测系统有 6 个已知缺陷时）：
 
-```powershell
-curl.exe http://127.0.0.1:8000/api/health
+```text
+[把最近一次真实 pytest 输出贴在这里，例如：7 passed, 6 failed in 0.xx s]
 ```
 
-应该返回 `{"status": "ok"}`。
+## 5. 用例设计思路
 
-- 换端口：`python app.py --reset --port 8001`
-- 停止：在服务窗口按 `Ctrl+C`
-- 重置数据：先停止服务，再 `python app.py --reset`；或直接删除 `todo.db`（会连同 WAL 文件一起重建）。
-- 只依赖 Python 3.7+；不用安装第三方包。
+- **用例来源**：按 `API_SPEC.md` 逐条拆测试点：等价类、边界值、异常路径、权限矩阵。
+- **已覆盖**：
+  - 健康检查：200 + 响应体 `{"status": "ok"}`
+  - 登录：成功（200 + token + user）/ 密码错误（401）/ 缺密码（400）
+  - 创建：未认证（401）/ 标题 50 字符合法、51 字符非法、空字符串、纯空白
+  - 筛选：`completed=false`、非法 `completed` 值
+  - 分页：`limit=0`
+  - 权限：bob 读取 alice 的单条待办应 404
+- **未覆盖（下一步）**：描述长度 200/201、无效日期、PUT 非法 priority、删除不存在/他人的 id、offset、数据库断言、并发/性能（不在本阶段）。
 
-## 练习账号
+## 6. 发现的缺陷（摘要）
 
-| 用户 | 密码 |
-|---|---|
-| alice | password123 |
-| bob | password456 |
+| 编号 | 标题 | 预期 | 实际 | 严重程度 |
+|---|---|---|---|---|
+| D1 | 创建 51 字符标题被接受 | 400 | 201 | 中 |
+| D2 | 纯空白标题被接受 | 400 | 201 | 中 |
+| D3 | `completed=false` 筛选返回已完成项 | 只返回未完成 | 返回全部 | 中 |
+| D4 | `completed=maybe` 被接受 | 400 | 200 | 低 |
+| D5 | `limit=0` 被接受 | 400 | 200 | 低 |
+| D6 | bob 可读取 alice 的待办 | 404 | 200 | 高 |
 
-登录示例（PowerShell）：
+完整报告见 [docs/bug-reports.md]。
 
-```powershell
-$body = '{"username":"alice","password":"password123"}'
-$login = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/auth/login' -ContentType 'application/json' -Body $body
-$headers = @{ Authorization = "Bearer $($login.token)" }
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/todos' -Headers $headers -ContentType 'application/json' -Body '{"title":"我的第一条待办","priority":"high"}'
-```
+## 7. 局限与下一步
 
-也可以把上面的请求搬到 Postman，或从 Python 的 `requests` 开始。
+- 本项目的被测对象是自建练习系统，数据结构简单；不代表商用系统复杂度。
+- 测试数据清理、参数化、报告和 CI 在后续迭代中补齐（[已做/计划]）。
+- 下一步：接入 GitHub Actions，每次 push 自动运行；增加数据库断言与数据清理 fixture。
 
-## 第一份作业（约 3–4 小时）
+## 8. 作者
 
-**规则：先只读 [API_SPEC.md](API_SPEC.md)，把 `app.py` 当黑盒，完成后再看参考答案。**
-
-1. 启动服务并用 alice 登录，完成一次“创建 → 查看 → 更新 → 完成 → 按条件筛选 → 删除”的手工冒烟流程。
-2. 针对以下区域，写一份测试计划 + **至少 30 条测试用例**：
-   - 登录（正确/错误/缺字段/类型错误）
-   - 创建 Todo：标题边界（空、纯空白、1 个字符、50 个字符、51 个字符、带首尾空格）、描述长度、优先级、截止日期
-   - 列表筛选：`completed=true/false/非法值`
-   - 分页：`limit` 的 0、1、100、101；`offset` 及 `total` 的计算
-   - 权限：无 token、伪 token；alice 能不能看/改/删 bob 的待办；按 id 猜别人的数据
-   - 删除：存在/不存在/别人的 id
-3. 用 Postman 或 Python（`requests`）执行你最有把握的 15–20 条，保存请求/响应证据。
-4. 对失败项写 5–8 条缺陷报告：标题、环境、前置条件、复现步骤、预期结果、实际结果、严重程度、附件/响应摘录。
-5. 完成后再对照 [参考答案/待办 API 缺陷清单](../参考答案/todo-api_缺陷清单.md)，看看漏了什么、哪些是误报。
-6. 把这一轮的“用例 → 实际结果 → 缺陷”放进一个 Markdown 或表格，作为第一个作品。
-
-> 这份系统里**故意留了缺陷**，所以测试中出现失败是正常的、也是预期的。不要为了“让测试通过”去改我们的预期；先确认需求怎么写的。
-
-## 提交给我点评的方式
-
-把以下任意内容贴到对话里即可：
-
-- 你的测试计划目录（模块 / 测试点 / 方法）
-- 你写的 Bug 报告（至少 3 条）
-- 失败请求与响应截取
-
-我会按“是否可复现、是否符合规格、优先级判断是否合理”来点评，再带你进入 Python + pytest 自动化。
-
-## 文件说明
-
-| 文件 | 用途 |
-|---|---|
-| `app.py` | 待测系统实现（**先别读**，会剧透） |
-| `API_SPEC.md` | 需求规格，写用例的唯一依据 |
-| `todo.db` | 首次运行自动生成的数据文件，可删除重置 |
-| `../参考答案/todo-api_缺陷清单.md` | 做完作业后再看 |
-
-> 仅用于学习：密码明文保存，没有生产级安全措施，不要部署到公网。
+[杜向阳] · [https://github.com/dxy809165387/todo-api-tests] · [809165387@qq.com]
