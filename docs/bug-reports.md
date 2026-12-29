@@ -4,7 +4,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| Bug 编号 | BUG-001 |
+| Bug 编号 | BUG-D1 |
 | 标题 | `创建51个字符长度的标题，应该返回400，实际返回201` |
 | 发现日期 | 2026-12-28 |
 | 发现人 | dxy |
@@ -52,12 +52,12 @@
 
 ## 影响与严重程度理由
 
-接口实现与接口规格说明不一致
+接口实现与接口规格说明不一致,边界/空白校验缺失，异常数据进入库，严重程度中
 
 ## 备注
 
 - 必现：按步骤执行即可复现。
-- 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 404。
+- 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 400。
 
 # Bug 报告：D2 创建空的标题todo应该失败，但是成功了
 
@@ -65,8 +65,8 @@
 
 | 项目 | 内容 |
 |---|---|
-| Bug 编号 | BUG-002 |
-| 标题 | `创建空的标题，应该返回400，实际返回201` |
+| Bug 编号 | BUG-D2 |
+| 标题 | `D2 纯空白标题被接受` |
 | 发现日期 | 2026-12-28 |
 | 发现人 | dxy |
 | 严重程度 | **中** |
@@ -105,16 +105,16 @@
 
 ## 证据
 
-- 自动化用例：`test_create_todo_0_title_returns_400`，运行结果 `assert 201 == 400`。
+- 自动化用例：`test_create_todo_whitespace_title_returns_400`，运行结果 `assert 201 == 400`。
 
 ## 影响与严重程度理由
 
-接口实现与接口规格说明不一致
+接口实现与接口规格说明不一致,边界/空白校验缺失，异常数据进入库，严重程度中
 
 ## 备注
 
 - 必现：按步骤执行即可复现。
-- 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 404。
+- 自动化用例已能稳定复现；修复后删掉对应的 `xfail`（如有）并重新执行，应得到 400。
 
 
 # Bug 报告示例：D6 bob 可以读取 alice 的待办
@@ -124,7 +124,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| Bug 编号 | BUG-006 |
+| Bug 编号 | BUG-D6 |
 | 标题 | `普通用户 bob 可用 id 读取 alice 的待办（越权读取）` |
 | 发现日期 | 2026-12-28 |
 | 发现人 | dxy |
@@ -146,7 +146,30 @@
 3. 用 **bob** 登录，拿到 bob 的 token。
 4. 用 **bob 的 token** 请求：
 
-```requests.get(BASE_URL + f"/api/todos/{id}", headers={"Authorization": f"Bearer {bob_token}"}, timeout=5
+```
+finished = create_todo(title="finished")
+    unfinished = create_todo(title="unfinished")
+
+    r = requests.put(
+        BASE_URL + "/api/todos/{}".format(finished.get("id")),
+        headers=alice_headers, timeout=5, json={"completed": True})
+    assert r.status_code == 200
+
+    r = requests.get(
+        BASE_URL + "/api/todos",
+        headers=alice_headers,
+        params={
+            "completed": "false",
+        },
+        timeout=5,
+    )
+
+    assert r.status_code == 200
+    rsp_ids = []
+    for i in r.json().get("items"):
+        rsp_ids.append(i["id"])
+    assert finished.get("id") not in rsp_ids
+    assert unfinished.get("id") in rsp_ids
 ```
 
 ## 预期结果
