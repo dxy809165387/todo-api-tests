@@ -11,7 +11,7 @@
 
 - Python 3.12.10
 - pytest 9.2.0、requests 2.34.2
-- （后续加）Allure / pytest-html 报告、SQLite 断言
+- （后续加）Allure / pytest-html 报告
 
 ## 3. 目录结构
 
@@ -49,7 +49,7 @@ python -m pytest -q
   - 筛选：`completed=false`、非法 `completed` 值
   - 分页：`limit=0`
   - 权限：bob 读取 alice 的单条待办应 404
-- **未覆盖（下一步）**：数据库断言、并发/性能（不在本阶段）。
+- **未覆盖（下一步）**：并发/性能（不在本阶段）。
 
 ## 6. 发现的缺陷（摘要）
 

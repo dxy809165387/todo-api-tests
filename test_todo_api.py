@@ -100,7 +100,7 @@ def test_delete_todo_no_token_returns_401(create_todo):
         ("", 400),
         pytest.param(
             "a" * 51,
-            401,
+            400,
             marks=pytest.mark.xfail(
                 reason="BUG D1: 51 字符标题应返回 400，实际返回 201",
                 strict=True,
@@ -108,7 +108,7 @@ def test_delete_todo_no_token_returns_401(create_todo):
         ),
         pytest.param(
             "  ",
-            401,
+            400,
             marks=pytest.mark.xfail(
                 reason="BUG D2: 空白标题应返回 400，实际返回 201",
                 strict=True,
@@ -123,13 +123,15 @@ def test_create_title_validation(alice_headers, title, expected_status):
         json={"title": title},
         timeout=5,
     )
-    assert r.status_code == expected_status
-    if r.status_code == 201:
-        requests.delete(
-            BASE_URL + "/api/todos/{}".format(r.json().get("id")),
-            headers=alice_headers,
-            timeout=5,
-        )
+    try:
+        assert r.status_code == expected_status
+    finally:
+        if r.status_code == 201:
+            requests.delete(
+                BASE_URL + "/api/todos/{}".format(r.json().get("id")),
+                headers=alice_headers,
+                timeout=5,
+            )
 
 
 @pytest.mark.xfail(
@@ -225,9 +227,17 @@ def test_bob_read_alice_todo_returns_404(alice_headers, bob_headers, create_todo
 
     assert r_bob.status_code == 404
 
+def test_search_todo_limit_returns_one(alice_headers, create_todo):
+    create_todo(title="a")
+    create_todo(title="b")
+    r = requests.get(BASE_URL + "/api/todos", headers=alice_headers,
+                     params={"limit": 1}, timeout=5)
+    assert r.status_code == 200
+    assert len(r.json()["items"]) == 1
+
 
 @pytest.mark.xfail(
-    reason="BUG D6",
+    reason="BUG D7",
     strict=True,
 )
 def test_bob_delete_alice_todo_return_404(alice_headers, bob_headers, create_todo):
@@ -301,18 +311,23 @@ def test_put_todo_illegal_priority_returns_400(alice_headers, create_todo):
     [("", 201), ("a" * 200, 201), ("a" * 201, 400)],
     ids=["无description", "200description", "201description"],
 )
-def test_create_todo_description_valid(alice_headers, description, expected_status):
+def test_create_todo_description_validation(alice_headers, description, expected_status):
     r = requests.post(
         BASE_URL + "/api/todos",
         headers=alice_headers,
         json={"title": "test", "description": description},
         timeout=5,
     )
-    assert r.status_code == expected_status
-    if r.status_code == 201:
-        requests.delete(
-            BASE_URL + "/api/todos/{}".format(r.json().get("id")),
-        )
+    try:
+        assert r.status_code == expected_status
+    finally:
+        if r.status_code == 201:
+            requests.delete(
+                BASE_URL + "/api/todos/{}".format(
+                    r.json().get("id"),
+                    headers=alice_headers,
+                    timeout=5, ),
+            )
 
 
 def test_create_todo_due_date_success(create_todo):
