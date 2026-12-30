@@ -1,7 +1,18 @@
+import os
+
 import pytest
 import requests
+import sqlite3
 
 BASE_URL = "http://127.0.0.1:8000"
+
+DB_PATH = os.path.join(os.path.dirname(__file__), "todo.db")
+
+@pytest.fixture
+def db_connection():
+    conn = sqlite3.connect(DB_PATH)
+    yield conn
+    conn.close()
 
 
 @pytest.fixture

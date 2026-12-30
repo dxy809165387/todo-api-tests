@@ -5,7 +5,7 @@
 
 基于 Python + pytest + requests 的 Todo API 接口自动化测试项目。  
 被测对象为练习用的 Todo 待办 HTTP API([API 规格](API_SPEC.md))；覆盖健康检查、登录鉴权、Todo 新增/查询/筛选/权限隔离等场景。  
-共27条自动化用例，发现8个缺陷。
+共28条自动化用例，发现8个缺陷。
 
 ## 2. 技术栈
 
@@ -37,7 +37,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-预期输出（当前被测系统有 6 个已知缺陷时）：7 passed, 6 xfailed in 0.53s
+预期输出（当前被测系统有 8 个已知缺陷时）：19 passed, 9 xfailed in 1.53s
 
 ## 5. 用例设计思路
 
@@ -72,7 +72,7 @@ python -m pytest -q
 - 本项目的被测对象是练习用 Todo API，数据结构简单；不代表商用系统复杂度。
 - 已做：yield 清理、登录 fixture。
 - 待补：数据库断言、扩充规格用例、参数化。
-- 下一步：每次 push 自动运行；增加数据库断言。
+- 下一步：增加数据库断言、参数化重构。
 
 ## 8. 作者
 
