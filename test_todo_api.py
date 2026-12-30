@@ -227,11 +227,14 @@ def test_bob_read_alice_todo_returns_404(alice_headers, bob_headers, create_todo
 
     assert r_bob.status_code == 404
 
+
 def test_search_todo_limit_returns_one(alice_headers, create_todo):
     create_todo(title="a")
     create_todo(title="b")
-    r = requests.get(BASE_URL + "/api/todos", headers=alice_headers,
-                     params={"limit": 1}, timeout=5)
+    r = requests.get(
+        BASE_URL + "/api/todos", headers=alice_headers,
+        params={"limit": 1}, timeout=5,
+    )
     assert r.status_code == 200
     assert len(r.json()["items"]) == 1
 
@@ -311,7 +314,11 @@ def test_put_todo_illegal_priority_returns_400(alice_headers, create_todo):
     [("", 201), ("a" * 200, 201), ("a" * 201, 400)],
     ids=["无description", "200description", "201description"],
 )
-def test_create_todo_description_validation(alice_headers, description, expected_status):
+def test_create_todo_description_validation(
+    alice_headers,
+    description,
+    expected_status,
+):
     r = requests.post(
         BASE_URL + "/api/todos",
         headers=alice_headers,
@@ -325,168 +332,160 @@ def test_create_todo_description_validation(alice_headers, description, expected
             requests.delete(
                 BASE_URL + "/api/todos/{}".format(
                     r.json().get("id"),
-                    headers=alice_headers,
-                    timeout=5, ),
-            )
+                ),
+                headers=alice_headers,
+                timeout=5, )
 
+    def test_create_todo_due_date_success(create_todo):
+        todo = create_todo(title="aaaa", due_date="2026-03-31")
+        assert todo["title"] == "aaaa"
+        assert todo["due_date"] == "2026-03-31"
 
-def test_create_todo_due_date_success(create_todo):
-    todo = create_todo(title="aaaa", due_date="2026-03-31")
-    assert todo["title"] == "aaaa"
-    assert todo["due_date"] == "2026-03-31"
+    def test_create_todo_illegal_due_date_fail(alice_headers):
 
+        r = requests.post(
+            BASE_URL + "/api/todos",
+            headers=alice_headers,
+            json={"title": "aaaa", "due_date": "2026-03-33"},
+            timeout=5,
+        )
+        assert r.status_code == 400
 
-def test_create_todo_illegal_due_date_fail(alice_headers):
-
-    r = requests.post(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        json={"title": "aaaa", "due_date": "2026-03-33"},
-        timeout=5,
+    @pytest.mark.xfail(
+        reason="BUG D2",
+        strict=True,
     )
-    assert r.status_code == 400
+    def test_create_todo_remove_spaces_title(alice_headers, create_todo):
+        r = create_todo(title="  aaaa  ")
+        assert r.get("title") == "aaaa"
 
+    def test_search_todo_true_completed(alice_headers, create_todo):
 
-@pytest.mark.xfail(
-    reason="BUG D2",
-    strict=True,
-)
-def test_create_todo_remove_spaces_title(alice_headers, create_todo):
-    r = create_todo(title="  aaaa  ")
-    assert r.get("title") == "aaaa"
+        finished = create_todo(title="finished")
+        unfinished = create_todo(title="unfinished")
 
-
-def test_search_todo_true_completed(alice_headers, create_todo):
-
-    finished = create_todo(title="finished")
-    unfinished = create_todo(title="unfinished")
-
-    r = requests.put(
-        BASE_URL + "/api/todos/{}".format(finished.get("id")),
-        headers=alice_headers, timeout=5, json={"completed": True},
-    )
-    assert r.status_code == 200
-
-    r = requests.get(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        params={
-            "completed": "true",
-        },
-        timeout=5,
-    )
-
-    assert r.status_code == 200
-    rsp_ids = []
-    for i in r.json().get("items"):
-        rsp_ids.append(i["id"])
-    assert finished.get("id") in rsp_ids
-    assert unfinished.get("id") not in rsp_ids
-
-
-def test_search_2_limit_1_offset(alice_headers, create_todo, delete_all_todo):
-    for i in range(3):
-        create_todo(title="todo_{}".format(i + 1))
-
-    r = requests.get(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        params={
-            "limit": 2,
-            "offset": 1,
-        },
-        timeout=5,
-    )
-    assert r.status_code == 200
-    assert r.json().get("total") == 3
-    ids = []
-    for i in r.json().get("items"):
-        ids.append(i.get('title'))
-    assert ids == ["todo_{}".format(i) for i in range(2, 4)]
-
-
-def test_search_offset_overflow(alice_headers, create_todo, delete_all_todo):
-    for i in range(3):
-        create_todo(title="todo_{}".format(i))
-
-    r = requests.get(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        params={
-            "offset": 4,
-        },
-        timeout=5,
-    )
-
-    assert r.status_code == 200
-    assert r.json().get("total") == 3
-    assert r.json().get("items") == []
-
-
-def test_search_combination(alice_headers, create_todo, delete_all_todo):
-
-    todos = [create_todo(title=f"todo_{i}") for i in range(5)]
-    for t in todos[:4]:
         r = requests.put(
-            f"{BASE_URL}/api/todos/{t['id']}",
+            BASE_URL + "/api/todos/{}".format(finished.get("id")),
+            headers=alice_headers, timeout=5, json={"completed": True},
+        )
+        assert r.status_code == 200
+
+        r = requests.get(
+            BASE_URL + "/api/todos",
+            headers=alice_headers,
+            params={
+                "completed": "true",
+            },
+            timeout=5,
+        )
+
+        assert r.status_code == 200
+        rsp_ids = []
+        for i in r.json().get("items"):
+            rsp_ids.append(i["id"])
+        assert finished.get("id") in rsp_ids
+        assert unfinished.get("id") not in rsp_ids
+
+    def test_search_2_limit_1_offset(alice_headers, create_todo, delete_all_todo):
+        for i in range(3):
+            create_todo(title="todo_{}".format(i + 1))
+
+        r = requests.get(
+            BASE_URL + "/api/todos",
+            headers=alice_headers,
+            params={
+                "limit": 2,
+                "offset": 1,
+            },
+            timeout=5,
+        )
+        assert r.status_code == 200
+        assert r.json().get("total") == 3
+        ids = []
+        for i in r.json().get("items"):
+            ids.append(i.get('title'))
+        assert ids == ["todo_{}".format(i) for i in range(2, 4)]
+
+    def test_search_offset_overflow(alice_headers, create_todo, delete_all_todo):
+        for i in range(3):
+            create_todo(title="todo_{}".format(i))
+
+        r = requests.get(
+            BASE_URL + "/api/todos",
+            headers=alice_headers,
+            params={
+                "offset": 4,
+            },
+            timeout=5,
+        )
+
+        assert r.status_code == 200
+        assert r.json().get("total") == 3
+        assert r.json().get("items") == []
+
+    def test_search_combination(alice_headers, create_todo, delete_all_todo):
+
+        todos = [create_todo(title=f"todo_{i}") for i in range(5)]
+        for t in todos[:4]:
+            r = requests.put(
+                f"{BASE_URL}/api/todos/{t['id']}",
+                headers=alice_headers,
+                json={"completed": True},
+                timeout=5,
+            )
+            assert r.status_code == 200
+
+        r = requests.get(
+            BASE_URL + "/api/todos",
+            headers=alice_headers,
+            params={
+                "completed": "true",
+                "limit": 3,
+                "offset": 2,
+            },
+            timeout=5,
+        )
+
+        assert r.status_code == 200
+        assert r.json()["total"] == 4
+        assert [it["title"] for it in r.json()["items"]] == ["todo_2", "todo_3"]
+
+    def test_create_todo_in_db(alice_headers, create_todo, db_connection):
+        r = create_todo(
+            title="todo_1",
+            description="test",
+            priority="low",
+            due_date="2026-03-31",
+        )
+        conn = db_connection
+        row = conn.execute(
+            "select title, description, priority, due_date from todos where id={"
+            "}".format(
+                r.get("id"),
+            ),
+        ).fetchone()
+        assert row == ("todo_1", "test", "low", "2026-03-31")
+
+    def test_put_todo_completed_in_db(alice_headers, create_todo, db_connection):
+        r1 = create_todo(title="todo_1")
+        conn = db_connection
+        row = conn.execute(
+            "select completed from todos where id={}".format(
+                r1.get("id"),
+            ),
+        ).fetchone()
+        assert row == (0,)
+
+        r = requests.put(
+            BASE_URL + "/api/todos/{}".format(r1.get("id")),
             headers=alice_headers,
             json={"completed": True},
             timeout=5,
         )
-        assert r.status_code == 200
+        row = conn.execute(
+            "select completed from todos where id={}".format(
+                r1.get("id"),
+            ),
+        ).fetchone()
 
-    r = requests.get(
-        BASE_URL + "/api/todos",
-        headers=alice_headers,
-        params={
-            "completed": "true",
-            "limit": 3,
-            "offset": 2,
-        },
-        timeout=5,
-    )
-
-    assert r.status_code == 200
-    assert r.json()["total"] == 4
-    assert [it["title"] for it in r.json()["items"]] == ["todo_2", "todo_3"]
-
-
-def test_create_todo_in_db(alice_headers, create_todo, db_connection):
-    r = create_todo(
-        title="todo_1",
-        description="test",
-        priority="low",
-        due_date="2026-03-31",
-    )
-    conn = db_connection
-    row = conn.execute(
-        "select title, description, priority, due_date from todos where id={}".format(
-            r.get("id"),
-        ),
-    ).fetchone()
-    assert row == ("todo_1", "test", "low", "2026-03-31")
-
-
-def test_put_todo_completed_in_db(alice_headers, create_todo, db_connection):
-    r1 = create_todo(title="todo_1")
-    conn = db_connection
-    row = conn.execute(
-        "select completed from todos where id={}".format(
-            r1.get("id"),
-        ),
-    ).fetchone()
-    assert row == (0,)
-
-    r = requests.put(
-        BASE_URL + "/api/todos/{}".format(r1.get("id")),
-        headers=alice_headers,
-        json={"completed": True},
-        timeout=5,
-    )
-    row = conn.execute(
-        "select completed from todos where id={}".format(
-            r1.get("id"),
-        ),
-    ).fetchone()
-
-    assert row == (1,)
+        assert row == (1,)
